@@ -52,6 +52,12 @@ import ua.syt0r.kanji.presentation.common.resources.string.resolveString
 import ua.syt0r.kanji.presentation.common.theme.extraColorScheme
 import kotlin.time.Duration
 
+data class CharacterWritingReview(//new
+    val character: String,
+    val mistakes: Int,
+    val isCorrect: Boolean
+)
+
 data class PracticeAnswers(
     val again: PracticeAnswer,
     val hard: PracticeAnswer,
@@ -61,7 +67,8 @@ data class PracticeAnswers(
 
 data class PracticeAnswer(
     val srsAnswer: SrsAnswer,
-    val mistakes: Int = 0
+    val mistakes: Int = 0,
+    val characterWritingReviews: List<CharacterWritingReview> = emptyList()//new
 )
 
 @Composable

@@ -65,7 +65,7 @@ abstract class BasePracticeQueue<State, Descriptor, QueueItem, SummaryItem>(
     protected val timeUtils: TimeUtils,
     protected val srsScheduler: SrsScheduler,
     protected val srsCardRepository: SrsCardRepository,
-    private val reviewHistoryRepository: ReviewHistoryRepository,
+    protected val reviewHistoryRepository: ReviewHistoryRepository,
     analyticsManager: AnalyticsManager
 ) : PracticeQueue<State, Descriptor>
         where QueueItem : PracticeQueueItem<QueueItem>,
@@ -139,6 +139,15 @@ abstract class BasePracticeQueue<State, Descriptor, QueueItem, SummaryItem>(
         )
     }
 
+    protected open suspend fun onAnswerSubmitted(
+        item: QueueItem,
+        answer: PracticeAnswer,
+        reviewTime: Instant,
+        reviewDuration: Duration
+    ) {
+        // Optional queue-specific processing.
+    }    
+
     private suspend fun handleAnswer(answer: PracticeAnswer) {
         val item = queue.removeFirstOrNull() ?: return
         val updatedItem = item.copyForRepeat(answer)
@@ -147,6 +156,13 @@ abstract class BasePracticeQueue<State, Descriptor, QueueItem, SummaryItem>(
 
         val instant = timeUtils.now()
         val reviewDuration = instant - currentReviewStartInstant
+
+        onAnswerSubmitted(
+            item = item,
+            answer = answer,
+            reviewTime = instant,
+            reviewDuration = reviewDuration
+        )
 
         if (answer.srsAnswer.card.interval < 1.days) {
             placeItemBackToQueue(updatedItem)

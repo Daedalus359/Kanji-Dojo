@@ -1,8 +1,10 @@
 package ua.syt0r.kanji.core.srs
 
 import kotlinx.datetime.Instant
+import kotlin.time.Duration.Companion.milliseconds
 import ua.syt0r.kanji.core.srs.fsrs.FsrsCard
 import kotlin.time.Duration
+import ua.syt0r.kanji.core.srs.fsrs.FsrsCardParams
 
 sealed interface PracticeType {
     val srsPracticeType: SrsPracticeType
@@ -63,6 +65,26 @@ data class SrsCard(
     val expectedReview = lastReview?.plus(interval)
 }
 
+fun SrsCard.withDueDateNotAfter(
+    dueDate: Instant,
+    reviewTime: Instant
+): SrsCard {
+    val newInterval = (dueDate - reviewTime)
+        .coerceAtLeast(Duration.ZERO)
+
+    val existingParams = fsrsCard.params as? FsrsCardParams.Existing
+        ?: return this
+
+    return copy(
+        fsrsCard = fsrsCard.copy(
+            params = existingParams.copy(
+                reviewTime = reviewTime
+            ),
+            interval = newInterval
+        )
+    )
+}
+
 enum class SrsItemStatus { New, Done, Review }
 
 data class SrsAnswer(
@@ -75,4 +97,12 @@ data class SrsAnswers(
     val hard: SrsAnswer,
     val good: SrsAnswer,
     val easy: SrsAnswer
-)
+){
+    fun all(): List<SrsAnswer> = listOf(
+        again,
+        hard,
+        good,
+        easy
+    )
+}
+

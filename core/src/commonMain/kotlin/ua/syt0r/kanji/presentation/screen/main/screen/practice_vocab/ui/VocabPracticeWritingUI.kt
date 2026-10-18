@@ -71,6 +71,8 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAn
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabCharacterWritingData
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabReviewState
 
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWritingReview
+
 @Composable
 fun VocabPracticeWritingUI(
     reviewState: VocabReviewState.Writing,
@@ -82,16 +84,38 @@ fun VocabPracticeWritingUI(
 
     AutoSwitchSelectedItemLaunchedEffect(reviewState)
 
+    //val handleAnswer = { answer: PracticeAnswer ->
+    //    val updatedAnswer = answer.copy(
+    //        mistakes = reviewState.charactersData
+    //            .filterIsInstance<VocabCharacterWritingData.WithStrokes>()
+    //            .map { it.writerState.progress.value }
+    //            .filterIsInstance<CharacterWritingProgress.Completed>()
+    //            .sumOf { it.mistakes }
+    //    )
+    //    answerSelected(updatedAnswer)
+    //}
     val handleAnswer = { answer: PracticeAnswer ->
+        val completedCharacters = reviewState.charactersData
+            .filterIsInstance<VocabCharacterWritingData.WithStrokes>()
+            .mapNotNull { characterData ->
+                val progress = characterData.writerState.progress.value
+                    as? CharacterWritingProgress.Completed
+                    ?: return@mapNotNull null
+
+                CharacterWritingReview(
+                    character = characterData.character,
+                    mistakes = progress.mistakes,
+                    isCorrect = progress.isCorrect
+                )
+            }
+
         val updatedAnswer = answer.copy(
-            mistakes = reviewState.charactersData
-                .filterIsInstance<VocabCharacterWritingData.WithStrokes>()
-                .map { it.writerState.progress.value }
-                .filterIsInstance<CharacterWritingProgress.Completed>()
-                .sumOf { it.mistakes }
+            mistakes = completedCharacters.sumOf { it.mistakes },
+            characterWritingReviews = completedCharacters
         )
+
         answerSelected(updatedAnswer)
-    }
+    }    
 
     val revealAnswer = remember(reviewState) {
         derivedStateOf {

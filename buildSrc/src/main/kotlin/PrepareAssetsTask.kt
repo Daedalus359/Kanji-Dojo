@@ -19,7 +19,7 @@ private fun Project.registerAppAssetTask(sourceSet: PrepareAssetsTask.SourceSet)
     val assetsDir = File(composeResourcesDir, "files")
 
     val prepareTask = tasks.create(
-        "prepareKanjiDojoAssetsFor${sourceSet.title.capitalized()}",
+        "prepareKanjiDojoAssetsFor${sourceSet.title.replaceFirstChar { it.uppercase() }}",
         PrepareAssetsTask::class.java,
         {
             this.sourceSet = sourceSet
@@ -29,7 +29,7 @@ private fun Project.registerAppAssetTask(sourceSet: PrepareAssetsTask.SourceSet)
 
     prepareTask.dependsOn(cleanupTask)
 
-    val sourceSetTitle = "${sourceSet.title.capitalized()}"
+    val sourceSetTitle = "${sourceSet.title.replaceFirstChar { it.uppercase() }}"
     val dependentTasks = setOf(
         "copyNonXmlValueResourcesFor$sourceSetTitle",
         "prepareComposeResourcesTaskFor${sourceSetTitle}"
