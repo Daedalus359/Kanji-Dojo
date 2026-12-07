@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$InstallRoot = (Join-Path $HOME "kanji_dojo_fork")
+    [string]$InstallRoot = (Join-Path $HOME "kanji_dojo_fork"),
+    [ValidateSet("17", "21")]
+    [string]$JdkVersion = "17"
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,7 +11,14 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw "This setup script is for Windows."
 }
 if (-not [Environment]::Is64BitOperatingSystem) {
-    throw "A 64-bit Windows installation is required for the JDK used by this build."
+    throw "A 64-bit Windows installation is required."
+}
+
+try {
+    [Net.ServicePointManager]::SecurityProtocol =
+        [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch {
+    Write-Warning "Could not explicitly enable TLS 1.2: $_"
 }
 
 $InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
@@ -55,18 +64,19 @@ if ($javaCommand) {
 }
 
 if ($null -ne $javaMajorVersion -and $javaMajorVersion -ge 17) {
-    Write-Host "Java $javaMajorVersion found; Gradle requires Java 17 or newer."
+    Write-Host "Java $javaMajorVersion found; it meets Gradle's Java 17+ requirement."
 } else {
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
     if ($winget) {
-        Write-Host "Installing Eclipse Temurin JDK 17 with WinGet..."
-        & $winget.Source install --id EclipseAdoptium.Temurin.17.JDK --exact --accept-source-agreements --accept-package-agreements
+        $packageId = "EclipseAdoptium.Temurin.$JdkVersion.JDK"
+        Write-Host "Installing Eclipse Temurin JDK $JdkVersion with WinGet..."
+        & $winget.Source install --id $packageId --exact --accept-source-agreements --accept-package-agreements
         if ($LASTEXITCODE -ne 0) {
-            throw "WinGet could not install JDK 17. Install a 64-bit JDK 17 or newer, then rerun this setup."
+            throw "WinGet could not install JDK $JdkVersion. Install a 64-bit JDK 17 or 21, then rerun setup."
         }
-        Write-Host "JDK installation finished. Close and reopen Windows Terminal so JAVA_HOME/PATH refreshes."
+        Write-Host "Close and reopen Windows Terminal so JAVA_HOME/PATH refreshes."
     } else {
-        Write-Warning "Java 17+ was not found and WinGet is unavailable. Install a 64-bit JDK 17 or newer from https://adoptium.net/temurin/releases/?version=17, then reopen Windows Terminal."
+        Write-Warning "Java 17+ and WinGet were not found. Install Temurin JDK $JdkVersion from https://adoptium.net/temurin/releases/?version=$JdkVersion, then reopen Windows Terminal."
     }
 }
 
@@ -74,4 +84,4 @@ Write-Host ""
 Write-Host "Setup complete. In a new Windows Terminal window, run:"
 Write-Host "  cd `"$destination`""
 Write-Host "  .\gradlew.bat desktopApp:run --stacktrace"
-Write-Host "The first Gradle run downloads the required Gradle distribution and dependencies."
+Write-Host "The first Gradle run downloads the Gradle distribution and project dependencies."
