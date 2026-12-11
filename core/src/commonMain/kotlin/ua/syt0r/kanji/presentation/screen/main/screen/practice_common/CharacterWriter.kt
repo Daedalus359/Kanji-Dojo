@@ -65,7 +65,7 @@ fun CharacterWriter(
             }
 
             is CharacterWriterContent.Animation -> {
-                AnimatedCharacter(state.strokes) { state.toggleAnimationState() }
+                AnimatedCharacter(state.strokes) { state.finishAnimation() }
             }
 
         }
@@ -381,14 +381,17 @@ private fun AnimatedCharacter(
     val lastStrokeAnimationProgress = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        for (strokesCount in 1..strokes.size) {
-            val paths = strokes.subList(0, strokesCount)
-            strokesToDraw.value = paths
+        try {
+            for (strokesCount in 1..strokes.size) {
+                val paths = strokes.subList(0, strokesCount)
+                strokesToDraw.value = paths
 
-            lastStrokeAnimationProgress.snapTo(0f)
-            lastStrokeAnimationProgress.animateTo(1f, tween(600))
+                lastStrokeAnimationProgress.snapTo(0f)
+                lastStrokeAnimationProgress.animateTo(1f, tween(600))
+            }
+        } finally {
+            onAnimationCompleted()
         }
-        onAnimationCompleted()
     }
 
     val strokeColor = defaultStrokeColor()

@@ -262,23 +262,30 @@ private fun Progress(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             state = lazyListState
         ) {
-
-            //items(reviewState.charactersData) {
-            //    CharacterStateIndicator(
-            //        characterData = it,
-            //        selectedState = reviewState.selected
-            //    )
-            //}
             items(
                 items = reviewState.charactersData.filter(::isCharacterVisible)
-            ) {
+            ) { characterData ->
                 CharacterStateIndicator(
-                    characterData = it,
+                    characterData = characterData,
                     selectedState = reviewState.selected
                 )
             }
 
+            item {
+                val currentCharacter = reviewState.charactersData
+                    .filterIsInstance<VocabCharacterWritingData.WithStrokes>()
+                    .firstOrNull { characterData ->
+                        !(characterData.writerState.progress.value
+                            is CharacterWritingProgress.Completed)
+                    }
 
+                if (currentCharacter != null) {
+                    CharacterStateIndicator(
+                        characterData = currentCharacter,
+                        selectedState = reviewState.selected
+                    )
+                }
+            }
         }
     }
 

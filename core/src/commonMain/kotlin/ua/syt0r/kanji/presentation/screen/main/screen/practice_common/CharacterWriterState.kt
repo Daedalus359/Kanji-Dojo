@@ -26,6 +26,7 @@ interface CharacterWriterState {
 
     fun submit(inputData: CharacterInputData)
     fun toggleAnimationState()
+    fun finishAnimation()
 
 }
 
@@ -181,6 +182,13 @@ class DefaultCharacterWriterState(
         _content.value = when (currentContent) {
             is CharacterWriterContent.Animation -> currentContent.previousState
             else -> CharacterWriterContent.Animation(currentContent)
+        }
+    }
+
+    override fun finishAnimation() {
+        val currentContent = _content.value
+        if (currentContent is CharacterWriterContent.Animation) {
+            _content.value = currentContent.previousState
         }
     }
 
