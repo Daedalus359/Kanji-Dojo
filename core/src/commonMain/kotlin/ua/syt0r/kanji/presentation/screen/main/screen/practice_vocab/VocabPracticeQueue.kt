@@ -31,6 +31,7 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterW
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAnswer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 import ua.syt0r.kanji.core.srs.withDueDateNotAfter
 
@@ -61,10 +62,11 @@ class DefaultVocabPracticeQueue(
 
     override suspend fun VocabPracticeQueueItemDescriptor.toQueueItem(): VocabPracticeQueueItem {
         val srsCardKey = practiceType.dataType.toSrsKey(cardId)
+        val existingSrsCard = srsCardRepository.get(srsCardKey)
         return VocabPracticeQueueItem(
             descriptor = this,
             srsCardKey = srsCardKey,
-            srsCard = srsCardRepository.get(srsCardKey) ?: srsScheduler.newCard(),
+            srsCard = existingSrsCard ?: srsScheduler.newCard(),
             deckId = deckId,
             repeats = 0,
             totalMistakes = 0,
@@ -79,7 +81,13 @@ class DefaultVocabPracticeQueue(
                     }
 
                     is VocabPracticeQueueItemDescriptor.Writing -> {
-                        getWritingReviewStateUseCase(this@toQueueItem)
+                        getWritingReviewStateUseCase(
+                            descriptor = this@toQueueItem,
+                            showStrokeStartDots = existingSrsCard
+                                ?.interval
+                                ?.let { it < 10.minutes }
+                                ?: false
+                        )
                     }
                 }
             }

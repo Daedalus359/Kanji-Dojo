@@ -1,5 +1,6 @@
 package ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case
 
+import androidx.compose.ui.geometry.Offset
 import ua.syt0r.kanji.core.VocabCardResolver
 import ua.syt0r.kanji.core.app_data.AppDataRepository
 import ua.syt0r.kanji.core.app_data.data.FuriganaString
@@ -7,6 +8,8 @@ import ua.syt0r.kanji.core.app_data.data.formattedVocabReading
 import ua.syt0r.kanji.core.app_data.data.toFurigana
 import ua.syt0r.kanji.core.app_data.data.withoutAnnotations
 import ua.syt0r.kanji.core.stroke_evaluator.DefaultKanjiStrokeEvaluator
+import ua.syt0r.kanji.core.svg.SvgCommand
+import ua.syt0r.kanji.core.svg.SvgCommandParser
 import ua.syt0r.kanji.core.toInfoScreenData
 import ua.syt0r.kanji.presentation.common.ui.kanji.parseKanjiStrokes
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriterConfiguration
@@ -16,7 +19,8 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabP
 
 interface GetVocabPracticeWritingDataUseCase {
     suspend operator fun invoke(
-        descriptor: VocabPracticeQueueItemDescriptor.Writing
+        descriptor: VocabPracticeQueueItemDescriptor.Writing,
+        showStrokeStartDots: Boolean
     ): VocabPracticeItemData.Writing
 }
 
@@ -26,7 +30,8 @@ class DefaultGetVocabPracticeWritingDataUseCase(
 ) : GetVocabPracticeWritingDataUseCase {
 
     override suspend fun invoke(
-        descriptor: VocabPracticeQueueItemDescriptor.Writing
+        descriptor: VocabPracticeQueueItemDescriptor.Writing,
+        showStrokeStartDots: Boolean
     ): VocabPracticeItemData.Writing {
         val card = vocabCardResolver.resolveUserCard(descriptor.cardId)
         val strokeEvaluator = DefaultKanjiStrokeEvaluator()
@@ -65,6 +70,12 @@ class DefaultGetVocabPracticeWritingDataUseCase(
                         character = character,
                         strokeEvaluator = strokeEvaluator,
                         strokes = parseKanjiStrokes(strokes),
+                        strokeStartPoints = strokes.mapNotNull { stroke ->
+                            val start = SvgCommandParser.parse(stroke)
+                                .firstOrNull() as? SvgCommand.MoveTo
+                                ?: return@mapNotNull null
+                            Offset(start.point.x, start.point.y)
+                        },
                         configuration = CharacterWriterConfiguration.CharacterInput
                     )
                 }
@@ -75,6 +86,7 @@ class DefaultGetVocabPracticeWritingDataUseCase(
                     character = "",
                     strokeEvaluator = strokeEvaluator,
                     strokes = emptyList(),
+                    strokeStartPoints = emptyList(),
                     configuration = CharacterWriterConfiguration.CharacterInput
                 )
             )
@@ -85,7 +97,8 @@ class DefaultGetVocabPracticeWritingDataUseCase(
             writerData = writerData,
             vocabReference = card.toInfoScreenData(),
             showKanaReading = descriptor.showKanaReading,
-            kanaReading = card.kanaReading
+            kanaReading = card.kanaReading,
+            showStrokeStartDots = showStrokeStartDots
         )
     }
 

@@ -2,6 +2,7 @@ package ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Deferred
 import kotlinx.serialization.Serializable
 import ua.syt0r.kanji.core.app_data.data.FuriganaString
@@ -79,6 +80,7 @@ sealed interface VocabReviewState {
         val selected: MutableState<VocabCharacterWritingData>
         val kanaReading: String
         val showKanaReading: Boolean
+        val showStrokeStartDots: Boolean
     }
 
 }
@@ -93,7 +95,8 @@ sealed interface VocabCharacterWritingData {
 
     data class WithStrokes(
         override val character: String,
-        val writerState: CharacterWriterState
+        val writerState: CharacterWriterState,
+        val strokeStartPoints: List<Offset>
     ) : VocabCharacterWritingData
 
 }

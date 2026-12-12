@@ -1,6 +1,7 @@
 package ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.ui
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +44,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,6 +63,7 @@ import ua.syt0r.kanji.presentation.common.theme.extraColorScheme
 import ua.syt0r.kanji.presentation.common.ui.CenteredBoxWithSide
 import ua.syt0r.kanji.presentation.common.ui.LocalOrientation
 import ua.syt0r.kanji.presentation.common.ui.Orientation
+import ua.syt0r.kanji.presentation.common.ui.kanji.KanjiSize
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriter
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriterDecorations
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWritingProgress
@@ -156,6 +159,7 @@ fun VocabPracticeWritingUI(
                     bottomOverlayContent = {
                         Input(
                             state = selectedReviewState,
+                            showStrokeStartDots = reviewState.showStrokeStartDots,
                             modifier = Modifier.fillMaxWidth()
                                 .padding(20.dp)
                                 .wrapContentSize()
@@ -190,6 +194,7 @@ fun VocabPracticeWritingUI(
 
                     Input(
                         state = selectedReviewState,
+                        showStrokeStartDots = reviewState.showStrokeStartDots,
                         modifier = Modifier.weight(1f)
                             .fillMaxHeight()
                             .padding(20.dp)
@@ -294,6 +299,7 @@ private fun Progress(
 @Composable
 private fun Input(
     state: State<VocabCharacterWritingData>,
+    showStrokeStartDots: Boolean,
     modifier: Modifier
 ) {
 
@@ -312,16 +318,37 @@ private fun Input(
 
             when (it) {
                 is VocabCharacterWritingData.NoStrokes -> {}
-                is VocabCharacterWritingData.WithStrokes -> CharacterWriter(
-                    state = it.writerState,
-                    modifier = Modifier.fillMaxSize()
-                )
+                is VocabCharacterWritingData.WithStrokes -> {
+                    CharacterWriter(
+                        state = it.writerState,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    if (showStrokeStartDots) {
+                        StrokeStartDots(it.strokeStartPoints)
+                    }
+                }
             }
 
         }
 
     }
 
+}
+
+@Composable
+private fun StrokeStartDots(points: List<Offset>) {
+    val color = MaterialTheme.extraColorScheme.success
+    Canvas(Modifier.fillMaxSize()) {
+        val scaleX = size.width / KanjiSize
+        val scaleY = size.height / KanjiSize
+        points.forEach { point ->
+            drawCircle(
+                color = color,
+                radius = 3.dp.toPx(),
+                center = Offset(point.x * scaleX, point.y * scaleY)
+            )
+        }
+    }
 }
 
 private enum class CharacterWritingDisplayState { NoWritingData, Writing, Correct, Failed }
