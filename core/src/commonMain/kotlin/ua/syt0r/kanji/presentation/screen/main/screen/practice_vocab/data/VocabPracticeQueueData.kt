@@ -2,6 +2,7 @@ package ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -92,6 +93,7 @@ data class CharacterWriterData(
     val strokeEvaluator: KanjiStrokeEvaluator,
     val character: String,
     val strokes: List<Path>,
+    val strokeStartPoints: List<Offset>,
     val configuration: CharacterWriterConfiguration
 )
 
@@ -151,7 +153,8 @@ sealed interface VocabPracticeItemData {
         val writerData: List<Pair<String, CharacterWriterData?>>,
         val vocabReference: InfoScreenData.Vocab,
         val kanaReading: String,
-        val showKanaReading: Boolean
+        val showKanaReading: Boolean,
+        val showStrokeStartDots: Boolean
     ) : VocabPracticeItemData {
 
         override fun toReviewState(
@@ -173,12 +176,14 @@ sealed interface VocabPracticeItemData {
                             strokes = strokes,
                             configuration = configuration
                         )
-                    }
+                    },
+                    strokeStartPoints = writerData.strokeStartPoints
                 )
             },
             vocabReference = vocabReference,
             kanaReading = kanaReading,
-            showKanaReading = showKanaReading
+            showKanaReading = showKanaReading,
+            showStrokeStartDots = showStrokeStartDots
         )
 
     }
@@ -232,7 +237,8 @@ sealed interface MutableVocabReviewState {
         override val meaning: String,
         override val vocabReference: InfoScreenData.Vocab,
         override val kanaReading: String,
-        override val showKanaReading: Boolean
+        override val showKanaReading: Boolean,
+        override val showStrokeStartDots: Boolean
     ) : MutableVocabReviewState, VocabReviewState.Writing {
         override val asImmutable: VocabReviewState.Writing = this
         override val selected: MutableState<VocabCharacterWritingData> = mutableStateOf(
