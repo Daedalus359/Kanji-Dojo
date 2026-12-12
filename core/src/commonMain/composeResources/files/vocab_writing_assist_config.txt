@@ -4,5 +4,5 @@
 # Durations use a number followed by m (minutes), h (hours), or d (days).
 # Assists: start_dots, trace_strokes, or none.
 # The first matching rule wins; no matching rule means no assists.
-<1m: start_dots, trace_strokes
-<10m: trace_strokes
+<2m: start_dots, trace_strokes
+<20m: trace_strokes
