@@ -6,6 +6,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import ua.syt0r.kanji.Res
 import ua.syt0r.kanji.core.analytics.AnalyticsManager
 import ua.syt0r.kanji.core.srs.SrsCardRepository
 import ua.syt0r.kanji.core.srs.SrsScheduler
@@ -19,7 +21,7 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabP
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabPracticeQueueItemDescriptor
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabPracticeQueueState
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabSummaryItem
-import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.shouldShowVocabWritingStrokeStartDots
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssistConfiguration
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case.GetVocabPracticeFlashcardDataUseCase
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case.GetVocabPracticeReadingDataUseCase
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case.GetVocabPracticeSummaryItemUseCase
@@ -60,6 +62,18 @@ class DefaultVocabPracticeQueue(
     srsScheduler = srsScheduler,
     analyticsManager = analyticsManager
 ), VocabPracticeQueue {
+
+    private val vocabWritingAssistConfiguration by lazy {
+        coroutineScope.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            loadVocabWritingAssistConfiguration()
+        }
+    }
+
+    @OptIn(ExperimentalResourceApi::class)
+    private suspend fun loadVocabWritingAssistConfiguration() =
+        VocabWritingAssistConfiguration.parse(
+            Res.readBytes("files/vocab_writing_assist_config.txt").decodeToString()
+        )
 
     override suspend fun VocabPracticeQueueItemDescriptor.toQueueItem(): VocabPracticeQueueItem {
         val srsCardKey = practiceType.dataType.toSrsKey(cardId)
@@ -103,7 +117,8 @@ class DefaultVocabPracticeQueue(
         val reviewState = when (itemData) {
             is VocabPracticeItemData.Writing -> itemData.toReviewState(
                 coroutineScope = coroutineScope,
-                showStrokeStartDots = item.srsCard.shouldShowVocabWritingStrokeStartDots()
+                assists = vocabWritingAssistConfiguration.await()
+                    .assistsFor(item.srsCard.interval)
             )
 
             else -> itemData.toReviewState(coroutineScope)

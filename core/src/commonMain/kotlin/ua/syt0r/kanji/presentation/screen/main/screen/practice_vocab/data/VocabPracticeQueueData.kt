@@ -19,10 +19,6 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAn
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeQueueItem
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeQueueProgress
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-
-internal fun SrsCard.shouldShowVocabWritingStrokeStartDots(): Boolean =
-    lastReview != null && interval < 10.minutes
 
 sealed interface VocabPracticeQueueState {
 
@@ -162,11 +158,11 @@ sealed interface VocabPracticeItemData {
 
         override fun toReviewState(
             coroutineScope: CoroutineScope
-        ) = toReviewState(coroutineScope, showStrokeStartDots = false)
+        ) = toReviewState(coroutineScope, assists = emptySet())
 
         fun toReviewState(
             coroutineScope: CoroutineScope,
-            showStrokeStartDots: Boolean
+            assists: Set<VocabWritingAssist>
         ) = MutableVocabReviewState.Writing(
             meaning = meaning,
             summaryReading = summaryReading,
@@ -182,7 +178,10 @@ sealed interface VocabPracticeItemData {
                             strokeEvaluator = strokeEvaluator,
                             character = character,
                             strokes = strokes,
-                            configuration = configuration
+                            configuration = when (VocabWritingAssist.TraceStrokes in assists) {
+                                true -> CharacterWriterConfiguration.StrokeInput(isStudyMode = true)
+                                false -> configuration
+                            }
                         )
                     },
                     strokeStartPoints = writerData.strokeStartPoints
@@ -191,7 +190,7 @@ sealed interface VocabPracticeItemData {
             vocabReference = vocabReference,
             kanaReading = kanaReading,
             showKanaReading = showKanaReading,
-            showStrokeStartDots = showStrokeStartDots
+            assists = assists
         )
 
     }
@@ -246,7 +245,7 @@ sealed interface MutableVocabReviewState {
         override val vocabReference: InfoScreenData.Vocab,
         override val kanaReading: String,
         override val showKanaReading: Boolean,
-        override val showStrokeStartDots: Boolean
+        override val assists: Set<VocabWritingAssist>
     ) : MutableVocabReviewState, VocabReviewState.Writing {
         override val asImmutable: VocabReviewState.Writing = this
         override val selected: MutableState<VocabCharacterWritingData> = mutableStateOf(

@@ -80,7 +80,7 @@ sealed interface VocabReviewState {
         val selected: MutableState<VocabCharacterWritingData>
         val kanaReading: String
         val showKanaReading: Boolean
-        val showStrokeStartDots: Boolean
+        val assists: Set<VocabWritingAssist>
     }
 
 }

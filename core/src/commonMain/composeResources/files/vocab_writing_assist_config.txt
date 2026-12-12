@@ -1,0 +1,8 @@
+# One rule per line; blank lines and lines starting with # are ignored.
+# Syntax: <operator><duration>: <assist>, <assist>
+# Operators: <, <=, >, >=, =, ==
+# Durations use a number followed by m (minutes), h (hours), or d (days).
+# Assists: start_dots, trace_strokes, or none.
+# The first matching rule wins; no matching rule means no assists.
+<1m: start_dots, trace_strokes
+<10m: trace_strokes

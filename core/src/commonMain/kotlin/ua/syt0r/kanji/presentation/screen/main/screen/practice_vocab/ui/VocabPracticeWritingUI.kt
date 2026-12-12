@@ -73,6 +73,7 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAn
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAnswers
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabCharacterWritingData
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabReviewState
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssist
 
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWritingReview
 
@@ -159,7 +160,7 @@ fun VocabPracticeWritingUI(
                     bottomOverlayContent = {
                         Input(
                             state = selectedReviewState,
-                            showStrokeStartDots = reviewState.showStrokeStartDots,
+                            assists = reviewState.assists,
                             modifier = Modifier.fillMaxWidth()
                                 .padding(20.dp)
                                 .wrapContentSize()
@@ -194,7 +195,7 @@ fun VocabPracticeWritingUI(
 
                     Input(
                         state = selectedReviewState,
-                        showStrokeStartDots = reviewState.showStrokeStartDots,
+                        assists = reviewState.assists,
                         modifier = Modifier.weight(1f)
                             .fillMaxHeight()
                             .padding(20.dp)
@@ -299,7 +300,7 @@ private fun Progress(
 @Composable
 private fun Input(
     state: State<VocabCharacterWritingData>,
-    showStrokeStartDots: Boolean,
+    assists: Set<VocabWritingAssist>,
     modifier: Modifier
 ) {
 
@@ -323,7 +324,7 @@ private fun Input(
                         state = it.writerState,
                         modifier = Modifier.fillMaxSize()
                     )
-                    if (showStrokeStartDots) {
+                    if (VocabWritingAssist.StartDots in assists) {
                         StrokeStartDots(it.strokeStartPoints)
                     }
                 }
