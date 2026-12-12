@@ -14,10 +14,12 @@ import ua.syt0r.kanji.core.user_data.database.ReviewHistoryRepository
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.BasePracticeQueue
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAnswers
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeQueue
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabPracticeItemData
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabPracticeQueueItem
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabPracticeQueueItemDescriptor
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabPracticeQueueState
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabSummaryItem
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.shouldShowVocabWritingStrokeStartDots
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case.GetVocabPracticeFlashcardDataUseCase
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case.GetVocabPracticeReadingDataUseCase
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.use_case.GetVocabPracticeSummaryItemUseCase
@@ -31,7 +33,6 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterW
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAnswer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 
 import ua.syt0r.kanji.core.srs.withDueDateNotAfter
 
@@ -81,13 +82,7 @@ class DefaultVocabPracticeQueue(
                     }
 
                     is VocabPracticeQueueItemDescriptor.Writing -> {
-                        getWritingReviewStateUseCase(
-                            descriptor = this@toQueueItem,
-                            showStrokeStartDots = existingSrsCard
-                                ?.interval
-                                ?.let { it < 10.minutes }
-                                ?: false
-                        )
+                        getWritingReviewStateUseCase(this@toQueueItem)
                     }
                 }
             }
@@ -104,9 +99,19 @@ class DefaultVocabPracticeQueue(
         item: VocabPracticeQueueItem,
         answers: PracticeAnswers
     ): VocabPracticeQueueState {
+        val itemData = item.data.await()
+        val reviewState = when (itemData) {
+            is VocabPracticeItemData.Writing -> itemData.toReviewState(
+                coroutineScope = coroutineScope,
+                showStrokeStartDots = item.srsCard.shouldShowVocabWritingStrokeStartDots()
+            )
+
+            else -> itemData.toReviewState(coroutineScope)
+        }
+
         return VocabPracticeQueueState.Review(
             progress = getProgress(),
-            state = item.data.await().toReviewState(coroutineScope),
+            state = reviewState,
             answers = answers
         )
     }

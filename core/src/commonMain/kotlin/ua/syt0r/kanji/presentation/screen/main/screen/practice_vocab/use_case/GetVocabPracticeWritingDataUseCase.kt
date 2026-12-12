@@ -19,8 +19,7 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabP
 
 interface GetVocabPracticeWritingDataUseCase {
     suspend operator fun invoke(
-        descriptor: VocabPracticeQueueItemDescriptor.Writing,
-        showStrokeStartDots: Boolean
+        descriptor: VocabPracticeQueueItemDescriptor.Writing
     ): VocabPracticeItemData.Writing
 }
 
@@ -30,8 +29,7 @@ class DefaultGetVocabPracticeWritingDataUseCase(
 ) : GetVocabPracticeWritingDataUseCase {
 
     override suspend fun invoke(
-        descriptor: VocabPracticeQueueItemDescriptor.Writing,
-        showStrokeStartDots: Boolean
+        descriptor: VocabPracticeQueueItemDescriptor.Writing
     ): VocabPracticeItemData.Writing {
         val card = vocabCardResolver.resolveUserCard(descriptor.cardId)
         val strokeEvaluator = DefaultKanjiStrokeEvaluator()
@@ -97,8 +95,7 @@ class DefaultGetVocabPracticeWritingDataUseCase(
             writerData = writerData,
             vocabReference = card.toInfoScreenData(),
             showKanaReading = descriptor.showKanaReading,
-            kanaReading = card.kanaReading,
-            showStrokeStartDots = showStrokeStartDots
+            kanaReading = card.kanaReading
         )
     }
 

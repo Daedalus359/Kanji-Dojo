@@ -19,6 +19,10 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeAn
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeQueueItem
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.PracticeQueueProgress
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+
+internal fun SrsCard.shouldShowVocabWritingStrokeStartDots(): Boolean =
+    lastReview != null && interval < 10.minutes
 
 sealed interface VocabPracticeQueueState {
 
@@ -153,12 +157,16 @@ sealed interface VocabPracticeItemData {
         val writerData: List<Pair<String, CharacterWriterData?>>,
         val vocabReference: InfoScreenData.Vocab,
         val kanaReading: String,
-        val showKanaReading: Boolean,
-        val showStrokeStartDots: Boolean
+        val showKanaReading: Boolean
     ) : VocabPracticeItemData {
 
         override fun toReviewState(
             coroutineScope: CoroutineScope
+        ) = toReviewState(coroutineScope, showStrokeStartDots = false)
+
+        fun toReviewState(
+            coroutineScope: CoroutineScope,
+            showStrokeStartDots: Boolean
         ) = MutableVocabReviewState.Writing(
             meaning = meaning,
             summaryReading = summaryReading,
