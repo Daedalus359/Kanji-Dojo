@@ -1,0 +1,67 @@
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssist
+import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssistConfiguration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.test.assertFailsWith
+
+class VocabWritingAssistConfigurationTest {
+
+    @Test
+    fun usesTheFirstMatchingRuleAndSupportsAllAssistCombinations() {
+        val config = VocabWritingAssistConfiguration.parse(
+            """
+                # Inline comments and blank lines are allowed.
+                <1m: start_dots, trace_strokes
+                <10m: trace_strokes
+                >=1h: none
+                >30m: start_dots
+            """.trimIndent()
+        )
+
+        assertEquals(
+            setOf(VocabWritingAssist.StartDots, VocabWritingAssist.TraceStrokes),
+            config.assistsFor(30.seconds)
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.TraceStrokes),
+            config.assistsFor(5.minutes)
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.StartDots),
+            config.assistsFor(45.minutes)
+        )
+        assertEquals(emptySet(), config.assistsFor(2.hours))
+        assertEquals(emptySet(), config.assistsFor(2.days))
+    }
+
+    @Test
+    fun supportsHoursDaysAndInclusiveComparisons() {
+        val config = VocabWritingAssistConfiguration.parse(
+            """
+                <=1h: trace_strokes
+                =1d: start_dots
+            """.trimIndent()
+        )
+
+        assertEquals(
+            setOf(VocabWritingAssist.TraceStrokes),
+            config.assistsFor(1.hours)
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.StartDots),
+            config.assistsFor(1.days)
+        )
+        assertEquals(emptySet(), config.assistsFor(2.days))
+    }
+
+    @Test
+    fun rejectsUnknownAssistValues() {
+        assertFailsWith<IllegalArgumentException> {
+            VocabWritingAssistConfiguration.parse("<1m: unknown_assist")
+        }
+    }
+}
