@@ -12,6 +12,8 @@
 # Trace fractions are between 0.0 and 1.0; bare trace_strokes defaults to 1.0.
 # slider_trace shows a whole-stroke slider from 0 to the character's stroke count and uses its fraction as the initial position.
 # The first matching rule wins; no matching rule means no assists.
-(fsrs.status == new): trace_strokes
+(fsrs.status == new): trace_strokes(0.01)
+(fsrs.status == learning AND session_repeats >= 2): trace_strokes(0.5)
 (session_repeats >= 2 AND (fsrs.status == relearning OR interval < 2m)): start_dots, trace_strokes
-(session_repeats >= 1 AND fsrs.difficulty >= 5.0): trace_strokes(0.01)
+(session_repeats >= 1 AND fsrs.difficulty >= 8.0): trace_strokes
+(fsrs.difficulty >= 8.0 AND interval < 2d): slider_trace(0.01)
