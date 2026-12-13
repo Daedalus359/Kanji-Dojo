@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -32,13 +33,17 @@ import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -65,6 +70,7 @@ import ua.syt0r.kanji.presentation.common.ui.LocalOrientation
 import ua.syt0r.kanji.presentation.common.ui.Orientation
 import ua.syt0r.kanji.presentation.common.ui.kanji.KanjiSize
 import ua.syt0r.kanji.presentation.common.ui.kanji.KanjiStrokeMask
+import ua.syt0r.kanji.presentation.common.ui.kanji.getCharacterStrokeCountForFraction
 import ua.syt0r.kanji.presentation.common.ui.kanji.getCharacterStrokeMask
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriter
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriterDecorations
@@ -78,6 +84,7 @@ import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabR
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssist
 
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWritingReview
+import kotlin.math.roundToInt
 
 @Composable
 fun VocabPracticeWritingUI(
@@ -322,24 +329,7 @@ private fun Input(
             when (it) {
                 is VocabCharacterWritingData.NoStrokes -> {}
                 is VocabCharacterWritingData.WithStrokes -> {
-                    if (VocabWritingAssist.TraceStrokes in assists) {
-                        KanjiStrokeMask(
-                            strokes = getCharacterStrokeMask(
-                                strokes = it.writerState.strokes,
-                                strokeCount = it.writerState.strokes.size
-                            ),
-                            modifier = Modifier.fillMaxSize(),
-                            strokeColor = MaterialTheme.colorScheme.onSurface,
-                            alpha = 0.35f
-                        )
-                    }
-                    CharacterWriter(
-                        state = it.writerState,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    if (VocabWritingAssist.StartDots in assists) {
-                        StrokeStartDots(it.strokeStartPoints)
-                    }
+                    WritingCharacterInput(it, assists)
                 }
             }
 
@@ -347,6 +337,62 @@ private fun Input(
 
     }
 
+}
+
+@Composable
+private fun WritingCharacterInput(
+    characterData: VocabCharacterWritingData.WithStrokes,
+    assists: Set<VocabWritingAssist>
+) {
+    val sliderTrace = assists.filterIsInstance<VocabWritingAssist.SliderTrace>().firstOrNull()
+    val traceStrokes = assists.filterIsInstance<VocabWritingAssist.TraceStrokes>().firstOrNull()
+    val traceFraction = sliderTrace?.defaultFraction ?: traceStrokes?.fraction
+    val totalStrokes = characterData.writerState.strokes.size
+    val defaultStrokeCount = traceFraction?.let {
+        getCharacterStrokeCountForFraction(totalStrokes, it)
+    } ?: 0
+    var previewStrokeCount by remember(characterData, defaultStrokeCount) {
+        mutableIntStateOf(defaultStrokeCount)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        ) {
+            val drawingAreaSize = minOf(maxWidth, maxHeight)
+            Box(
+                modifier = Modifier.size(drawingAreaSize).align(Alignment.Center)
+            ) {
+                if (traceFraction != null) {
+                    KanjiStrokeMask(
+                        strokes = getCharacterStrokeMask(
+                            strokes = characterData.writerState.strokes,
+                            strokeCount = previewStrokeCount
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                        strokeColor = MaterialTheme.colorScheme.onSurface,
+                        alpha = 0.35f
+                    )
+                }
+                CharacterWriter(
+                    state = characterData.writerState,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (VocabWritingAssist.StartDots in assists) {
+                    StrokeStartDots(characterData.strokeStartPoints)
+                }
+            }
+        }
+
+        if (sliderTrace != null && totalStrokes > 0) {
+            Slider(
+                value = previewStrokeCount.toFloat(),
+                onValueChange = { previewStrokeCount = it.roundToInt() },
+                valueRange = 0f..totalStrokes.toFloat(),
+                steps = (totalStrokes - 1).coerceAtLeast(0)
+            )
+        }
+    }
 }
 
 @Composable

@@ -24,11 +24,11 @@ class VocabWritingAssistConfigurationTest {
         )
 
         assertEquals(
-            setOf(VocabWritingAssist.StartDots, VocabWritingAssist.TraceStrokes),
+            setOf(VocabWritingAssist.StartDots, VocabWritingAssist.TraceStrokes()),
             config.assistsFor(30.seconds)
         )
         assertEquals(
-            setOf(VocabWritingAssist.TraceStrokes),
+            setOf(VocabWritingAssist.TraceStrokes()),
             config.assistsFor(5.minutes)
         )
         assertEquals(
@@ -49,7 +49,7 @@ class VocabWritingAssistConfigurationTest {
         )
 
         assertEquals(
-            setOf(VocabWritingAssist.TraceStrokes),
+            setOf(VocabWritingAssist.TraceStrokes()),
             config.assistsFor(1.hours)
         )
         assertEquals(
@@ -84,7 +84,7 @@ class VocabWritingAssistConfigurationTest {
             config.assistsFor(interval = 1.minutes, sessionRepeats = 0)
         )
         assertEquals(
-            setOf(VocabWritingAssist.TraceStrokes),
+            setOf(VocabWritingAssist.TraceStrokes()),
             config.assistsFor(
                 interval = 5.minutes,
                 sessionRepeats = 1,
@@ -93,7 +93,7 @@ class VocabWritingAssistConfigurationTest {
             )
         )
         assertEquals(
-            setOf(VocabWritingAssist.TraceStrokes),
+            setOf(VocabWritingAssist.TraceStrokes()),
             config.assistsFor(
                 interval = 5.minutes,
                 sessionRepeats = 1,
@@ -126,7 +126,7 @@ class VocabWritingAssistConfigurationTest {
             config.assistsFor(interval = 1.minutes, sessionRepeats = 1)
         )
         assertEquals(
-            setOf(VocabWritingAssist.TraceStrokes),
+            setOf(VocabWritingAssist.TraceStrokes()),
             config.assistsFor(interval = 1.minutes, fsrsDifficulty = 8.5)
         )
     }
@@ -138,6 +138,42 @@ class VocabWritingAssistConfigurationTest {
         }
         assertFailsWith<IllegalArgumentException> {
             VocabWritingAssistConfiguration.parse("session_repeats >= 2m: none")
+        }
+    }
+
+    @Test
+    fun parsesParameterizedTraceAssistsAndDefaultsBareTraceToAllStrokes() {
+        val config = VocabWritingAssistConfiguration.parse(
+            """
+                fsrs.status == new: trace_strokes
+                session_repeats >= 1: trace_strokes(0.01), slider_trace(0.5)
+            """.trimIndent()
+        )
+
+        assertEquals(
+            setOf(VocabWritingAssist.TraceStrokes()),
+            config.assistsFor(interval = 0.seconds, fsrsStatus = FsrsCardStatus.New)
+        )
+        assertEquals(
+            setOf(
+                VocabWritingAssist.TraceStrokes(fraction = 0.01),
+                VocabWritingAssist.SliderTrace(defaultFraction = 0.5)
+            ),
+            config.assistsFor(
+                interval = 0.seconds,
+                sessionRepeats = 1,
+                fsrsStatus = FsrsCardStatus.Review
+            )
+        )
+    }
+
+    @Test
+    fun rejectsInvalidTraceAssistFractionsAndMissingSliderFraction() {
+        assertFailsWith<IllegalArgumentException> {
+            VocabWritingAssistConfiguration.parse("interval == 0m: trace_strokes(1.1)")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            VocabWritingAssistConfiguration.parse("interval == 0m: slider_trace")
         }
     }
 }
