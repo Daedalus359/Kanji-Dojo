@@ -63,6 +63,7 @@ import ua.syt0r.kanji.presentation.common.theme.extraColorScheme
 import ua.syt0r.kanji.presentation.common.ui.CenteredBoxWithSide
 import ua.syt0r.kanji.presentation.common.ui.LocalOrientation
 import ua.syt0r.kanji.presentation.common.ui.Orientation
+import ua.syt0r.kanji.presentation.common.ui.kanji.Kanji
 import ua.syt0r.kanji.presentation.common.ui.kanji.KanjiSize
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriter
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriterDecorations
@@ -320,6 +321,13 @@ private fun Input(
             when (it) {
                 is VocabCharacterWritingData.NoStrokes -> {}
                 is VocabCharacterWritingData.WithStrokes -> {
+                    if (VocabWritingAssist.TraceStrokes in assists) {
+                        Kanji(
+                            strokes = it.writerState.strokes,
+                            modifier = Modifier.fillMaxSize(),
+                            strokeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+                        )
+                    }
                     CharacterWriter(
                         state = it.writerState,
                         modifier = Modifier.fillMaxSize()
