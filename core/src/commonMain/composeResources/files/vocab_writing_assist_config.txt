@@ -10,6 +10,5 @@
 # FSRS statuses: new, learning, review, relearning.
 # Assists: start_dots, trace_strokes, or none.
 # The first matching rule wins; no matching rule means no assists.
-(session_repeats >= 1 AND (fsrs.status == relearning OR interval < 2m)): start_dots, trace_strokes
-(fsrs.status == review AND fsrs.difficulty >= 8.0): trace_strokes
-interval < 20m: trace_strokes
+(session_repeats >= 2 AND (fsrs.status == relearning OR interval < 2m)): start_dots, trace_strokes
+(session_repeats >= 1 AND fsrs.difficulty >= 8.0): trace_strokes
