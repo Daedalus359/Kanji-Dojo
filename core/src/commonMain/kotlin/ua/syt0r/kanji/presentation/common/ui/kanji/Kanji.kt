@@ -9,7 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -51,6 +54,35 @@ fun Kanji(
         strokes.value.forEach { drawKanjiStroke(it, strokeColor, stokeWidth) }
     }
 }
+
+@Composable
+fun KanjiStrokeMask(
+    strokes: List<Path>,
+    modifier: Modifier = Modifier,
+    strokeColor: Color = defaultStrokeColor(),
+    alpha: Float = 1f,
+    stokeWidth: Float = StrokeWidth
+) {
+    Canvas(modifier) {
+        drawContext.canvas.saveLayer(
+            bounds = Rect(Offset.Zero, size),
+            paint = Paint().apply { this.alpha = alpha }
+        )
+        strokes.forEach {
+            drawKanjiStroke(
+                path = it,
+                color = strokeColor.copy(alpha = 1f),
+                width = stokeWidth
+            )
+        }
+        drawContext.canvas.restore()
+    }
+}
+
+fun getCharacterStrokeMask(
+    strokes: List<Path>,
+    strokeCount: Int
+): List<Path> = strokes.take(strokeCount.coerceAtLeast(0))
 
 @Composable
 fun Stroke(

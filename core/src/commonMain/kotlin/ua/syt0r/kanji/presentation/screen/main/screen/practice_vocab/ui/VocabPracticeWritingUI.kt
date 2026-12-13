@@ -63,8 +63,9 @@ import ua.syt0r.kanji.presentation.common.theme.extraColorScheme
 import ua.syt0r.kanji.presentation.common.ui.CenteredBoxWithSide
 import ua.syt0r.kanji.presentation.common.ui.LocalOrientation
 import ua.syt0r.kanji.presentation.common.ui.Orientation
-import ua.syt0r.kanji.presentation.common.ui.kanji.Kanji
 import ua.syt0r.kanji.presentation.common.ui.kanji.KanjiSize
+import ua.syt0r.kanji.presentation.common.ui.kanji.KanjiStrokeMask
+import ua.syt0r.kanji.presentation.common.ui.kanji.getCharacterStrokeMask
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriter
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWriterDecorations
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.CharacterWritingProgress
@@ -322,10 +323,14 @@ private fun Input(
                 is VocabCharacterWritingData.NoStrokes -> {}
                 is VocabCharacterWritingData.WithStrokes -> {
                     if (VocabWritingAssist.TraceStrokes in assists) {
-                        Kanji(
-                            strokes = it.writerState.strokes,
+                        KanjiStrokeMask(
+                            strokes = getCharacterStrokeMask(
+                                strokes = it.writerState.strokes,
+                                strokeCount = it.writerState.strokes.size
+                            ),
                             modifier = Modifier.fillMaxSize(),
-                            strokeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                            strokeColor = MaterialTheme.colorScheme.onSurface,
+                            alpha = 0.35f
                         )
                     }
                     CharacterWriter(
