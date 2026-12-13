@@ -22,6 +22,7 @@ import ua.syt0r.kanji.core.lerpTo
 import ua.syt0r.kanji.core.svg.SvgCommandParser
 import ua.syt0r.kanji.core.svg.SvgPathCreator
 import ua.syt0r.kanji.presentation.common.ExcludeNavigationGesturesModifier
+import kotlin.math.ceil
 
 const val KanjiSize = 109
 const val StrokeWidth = 3f
@@ -83,6 +84,13 @@ fun getCharacterStrokeMask(
     strokes: List<Path>,
     strokeCount: Int
 ): List<Path> = strokes.take(strokeCount.coerceAtLeast(0))
+
+fun getCharacterStrokeCountForFraction(
+    totalStrokes: Int,
+    fraction: Double
+): Int = ceil(totalStrokes.coerceAtLeast(0) * fraction)
+    .toInt()
+    .coerceIn(0, totalStrokes.coerceAtLeast(0))
 
 @Composable
 fun Stroke(

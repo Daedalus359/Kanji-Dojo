@@ -5,9 +5,10 @@ import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
-enum class VocabWritingAssist(val configValue: String) {
-    StartDots("start_dots"),
-    TraceStrokes("trace_strokes")
+sealed interface VocabWritingAssist {
+    data object StartDots : VocabWritingAssist
+    data class TraceStrokes(val fraction: Double = 1.0) : VocabWritingAssist
+    data class SliderTrace(val defaultFraction: Double) : VocabWritingAssist
 }
 
 class VocabWritingAssistConfiguration private constructor(
@@ -273,6 +274,7 @@ class VocabWritingAssistConfiguration private constructor(
             """\s*(<=|>=|==|=|<|>|\(|\)|AND\b|OR\b|[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?[mhd]?)"""
         )
         private val durationPattern = Regex("""^(\d+(?:\.\d+)?)([mhd])$""")
+        private val assistPattern = Regex("""^([a-z_]+)(?:\((\d+(?:\.\d+)?)\))?$""")
 
         fun parse(configText: String): VocabWritingAssistConfiguration {
             val rules = configText.lineSequence()
@@ -301,11 +303,11 @@ class VocabWritingAssistConfiguration private constructor(
                     }
 
                     val assists = assistValues.mapNotNull { value ->
-                        VocabWritingAssist.entries.firstOrNull { it.configValue == value }
-                            ?: if (value == "none") null
-                            else throw IllegalArgumentException(
-                                "Unknown vocab writing assist '$value' on line ${index + 1}"
-                            )
+                        if (value == "none") {
+                            null
+                        } else {
+                            parseAssist(value, index + 1)
+                        }
                     }.toSet()
 
                     Rule(predicate, assists)
@@ -313,6 +315,41 @@ class VocabWritingAssistConfiguration private constructor(
                 .toList()
 
             return VocabWritingAssistConfiguration(rules)
+        }
+
+        private fun parseAssist(value: String, lineNumber: Int): VocabWritingAssist {
+            val match = assistPattern.matchEntire(value)
+                ?: throw IllegalArgumentException(
+                    "Invalid vocab writing assist '$value' on line $lineNumber"
+                )
+            val name = match.groupValues[1]
+            val argument = match.groupValues[2].takeIf { it.isNotEmpty() }?.toDouble()
+
+            fun fraction(default: Double? = null): Double {
+                val parsed = argument ?: default
+                    ?: throw IllegalArgumentException(
+                        "Vocab writing assist '$name' requires a fraction on line $lineNumber"
+                    )
+                require(parsed in 0.0..1.0) {
+                    "Vocab writing assist '$name' fraction must be between 0.0 and 1.0 on line $lineNumber"
+                }
+                return parsed
+            }
+
+            return when (name) {
+                "start_dots" -> {
+                    require(argument == null) {
+                        "Vocab writing assist 'start_dots' does not accept an argument on line $lineNumber"
+                    }
+                    VocabWritingAssist.StartDots
+                }
+
+                "trace_strokes" -> VocabWritingAssist.TraceStrokes(fraction(default = 1.0))
+                "slider_trace" -> VocabWritingAssist.SliderTrace(fraction())
+                else -> throw IllegalArgumentException(
+                    "Unknown vocab writing assist '$name' on line $lineNumber"
+                )
+            }
         }
 
         private fun tokenize(expression: String, lineNumber: Int): List<String> {
