@@ -325,7 +325,7 @@ private fun Input(
                         Kanji(
                             strokes = it.writerState.strokes,
                             modifier = Modifier.fillMaxSize(),
-                            strokeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+                            strokeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
                         )
                     }
                     CharacterWriter(
