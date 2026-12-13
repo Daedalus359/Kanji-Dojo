@@ -24,7 +24,7 @@ fun LetterPracticeWritingInputSection(
     val writerState = remember { derivedStateOf { state.value.writerState.value } }
 
     CharacterWriterDecorations(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize(),
         state = writerState
     ) {
 

@@ -312,48 +312,68 @@ private fun Input(
     assists: Set<VocabWritingAssist>,
     modifier: Modifier
 ) {
+    val characterData = state.value as? VocabCharacterWritingData.WithStrokes
 
-    CharacterWriterDecorations(
-        modifier = modifier,
-        state = remember {
-            derivedStateOf {
-                state.value.let { it as? VocabCharacterWritingData.WithStrokes }?.writerState
-            }
-        }
-    ) {
+    val sliderTrace = assists.filterIsInstance<VocabWritingAssist.SliderTrace>().firstOrNull()
+    val traceStrokes = assists.filterIsInstance<VocabWritingAssist.TraceStrokes>().firstOrNull()
+    val traceFraction = sliderTrace?.defaultFraction ?: traceStrokes?.fraction
+    val totalStrokes = characterData?.writerState?.strokes?.size ?: 0
+    val defaultStrokeCount = traceFraction?.let {
+        getCharacterStrokeCountForFraction(totalStrokes, it)
+    } ?: 0
 
-        Crossfade(
-            targetState = state.value
-        ) {
-
-            when (it) {
-                is VocabCharacterWritingData.NoStrokes -> {}
-                is VocabCharacterWritingData.WithStrokes -> {
-                    WritingCharacterInput(it, assists)
-                }
-            }
-
-        }
-
+    var previewStrokeCount by remember(characterData, defaultStrokeCount) {
+        mutableIntStateOf(defaultStrokeCount)
     }
 
+    Column(modifier = modifier) {
+
+        CharacterWriterDecorations(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            state = remember {
+                derivedStateOf {
+                    state.value.let { it as? VocabCharacterWritingData.WithStrokes }?.writerState
+                }
+            }
+        ) {
+            Crossfade(
+                targetState = state.value
+            ) {
+                when (it) {
+                    is VocabCharacterWritingData.NoStrokes -> {}
+                    is VocabCharacterWritingData.WithStrokes -> {
+                        WritingCharacterInput(
+                            characterData = it,
+                            assists = assists,
+                            previewStrokeCount = previewStrokeCount
+                        )
+                    }
+                }
+            }
+        }
+
+        if (sliderTrace != null && totalStrokes > 0) {
+            Slider(
+                value = previewStrokeCount.toFloat(),
+                onValueChange = { previewStrokeCount = it.roundToInt() },
+                valueRange = 0f..totalStrokes.toFloat(),
+                steps = (totalStrokes - 1).coerceAtLeast(0),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
+
 
 @Composable
 private fun WritingCharacterInput(
     characterData: VocabCharacterWritingData.WithStrokes,
-    assists: Set<VocabWritingAssist>
+    assists: Set<VocabWritingAssist>,
+    previewStrokeCount: Int
 ) {
     val sliderTrace = assists.filterIsInstance<VocabWritingAssist.SliderTrace>().firstOrNull()
     val traceStrokes = assists.filterIsInstance<VocabWritingAssist.TraceStrokes>().firstOrNull()
     val traceFraction = sliderTrace?.defaultFraction ?: traceStrokes?.fraction
-    val totalStrokes = characterData.writerState.strokes.size
-    val defaultStrokeCount = traceFraction?.let {
-        getCharacterStrokeCountForFraction(totalStrokes, it)
-    } ?: 0
-    var previewStrokeCount by remember(characterData, defaultStrokeCount) {
-        mutableIntStateOf(defaultStrokeCount)
-    }
 
     Column(Modifier.fillMaxSize()) {
         BoxWithConstraints(
@@ -383,17 +403,9 @@ private fun WritingCharacterInput(
                 }
             }
         }
-
-        if (sliderTrace != null && totalStrokes > 0) {
-            Slider(
-                value = previewStrokeCount.toFloat(),
-                onValueChange = { previewStrokeCount = it.roundToInt() },
-                valueRange = 0f..totalStrokes.toFloat(),
-                steps = (totalStrokes - 1).coerceAtLeast(0)
-            )
-        }
     }
 }
+
 
 @Composable
 private fun StrokeStartDots(points: List<Offset>) {

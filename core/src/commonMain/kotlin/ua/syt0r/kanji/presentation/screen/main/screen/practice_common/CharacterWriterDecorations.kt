@@ -42,7 +42,6 @@ fun CharacterWriterDecorations(
 
     Box(
         modifier = modifier
-            .fillMaxSize()
             .clip(inputShape)
             .background(MaterialTheme.colorScheme.surface, inputShape)
             .border(1.dp, MaterialTheme.colorScheme.outline, inputShape)
