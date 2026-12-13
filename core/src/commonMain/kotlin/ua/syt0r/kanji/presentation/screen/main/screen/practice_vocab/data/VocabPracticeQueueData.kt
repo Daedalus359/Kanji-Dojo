@@ -178,10 +178,7 @@ sealed interface VocabPracticeItemData {
                             strokeEvaluator = strokeEvaluator,
                             character = character,
                             strokes = strokes,
-                            configuration = when (VocabWritingAssist.TraceStrokes in assists) {
-                                true -> CharacterWriterConfiguration.StrokeInput(isStudyMode = true)
-                                false -> configuration
-                            }
+                            configuration = configuration
                         )
                     },
                     strokeStartPoints = writerData.strokeStartPoints
