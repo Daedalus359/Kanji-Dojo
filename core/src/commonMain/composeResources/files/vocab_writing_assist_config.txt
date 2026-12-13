@@ -1,8 +1,15 @@
 # One rule per line; blank lines and lines starting with # are ignored.
-# Syntax: <operator><duration>: <assist>, <assist>
-# Operators: <, <=, >, >=, =, ==
-# Durations use a number followed by m (minutes), h (hours), or d (days).
+# Syntax: <predicate>: <assist>, <assist>
+# Predicates support parentheses, AND, OR, and comparisons (<, <=, >, >=, =, ==).
+# AND has higher precedence than OR; parentheses can make grouping explicit.
+# Fields: interval, session_repeats, fsrs.status, fsrs.difficulty.
+# Durations apply to interval values only; use m (minutes), h (hours), or d (days).
+# session_repeats is 0 for a card's first review in the session.
+# fsrs.difficulty is a decimal (not an integer) in the inclusive range [1.0, 10.0].
+# New cards do not have a difficulty value, so fsrs.difficulty comparisons do not match them.
+# FSRS statuses: new, learning, review, relearning.
 # Assists: start_dots, trace_strokes, or none.
 # The first matching rule wins; no matching rule means no assists.
-<2m: start_dots, trace_strokes
-<20m: trace_strokes
+(session_repeats >= 1 AND (fsrs.status == relearning OR interval < 2m)): start_dots, trace_strokes
+(fsrs.status == review AND fsrs.difficulty >= 8.0): trace_strokes
+interval < 20m: trace_strokes
