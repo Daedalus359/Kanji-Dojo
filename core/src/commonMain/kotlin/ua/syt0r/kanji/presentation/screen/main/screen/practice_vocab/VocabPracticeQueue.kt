@@ -11,6 +11,7 @@ import ua.syt0r.kanji.Res
 import ua.syt0r.kanji.core.analytics.AnalyticsManager
 import ua.syt0r.kanji.core.srs.SrsCardRepository
 import ua.syt0r.kanji.core.srs.SrsScheduler
+import ua.syt0r.kanji.core.srs.fsrs.FsrsCardParams
 import ua.syt0r.kanji.core.time.TimeUtils
 import ua.syt0r.kanji.core.user_data.database.ReviewHistoryRepository
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_common.BasePracticeQueue
@@ -118,7 +119,13 @@ class DefaultVocabPracticeQueue(
             is VocabPracticeItemData.Writing -> itemData.toReviewState(
                 coroutineScope = coroutineScope,
                 assists = vocabWritingAssistConfiguration.await()
-                    .assistsFor(item.srsCard.interval)
+                    .assistsFor(
+                        interval = item.srsCard.interval,
+                        sessionRepeats = item.repeats,
+                        fsrsStatus = item.srsCard.fsrsCard.status,
+                        fsrsDifficulty = (item.srsCard.fsrsCard.params as? FsrsCardParams.Existing)
+                            ?.difficulty
+                    )
             )
 
             else -> itemData.toReviewState(coroutineScope)

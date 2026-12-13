@@ -1,3 +1,4 @@
+import ua.syt0r.kanji.core.srs.fsrs.FsrsCardStatus
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssist
 import ua.syt0r.kanji.presentation.screen.main.screen.practice_vocab.data.VocabWritingAssistConfiguration
 import kotlin.test.Test
@@ -62,6 +63,81 @@ class VocabWritingAssistConfigurationTest {
     fun rejectsUnknownAssistValues() {
         assertFailsWith<IllegalArgumentException> {
             VocabWritingAssistConfiguration.parse("<1m: unknown_assist")
+        }
+    }
+
+    @Test
+    fun supportsBooleanExpressionsWithParenthesesAndAndPrecedence() {
+        val config = VocabWritingAssistConfiguration.parse(
+            """
+                interval < 2m OR interval < 10m AND session_repeats >= 2: start_dots
+                (fsrs.status == relearning OR fsrs.difficulty >= 8.5) AND session_repeats >= 1: trace_strokes
+            """.trimIndent()
+        )
+
+        assertEquals(
+            setOf(VocabWritingAssist.StartDots),
+            config.assistsFor(interval = 5.minutes, sessionRepeats = 2)
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.StartDots),
+            config.assistsFor(interval = 1.minutes, sessionRepeats = 0)
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.TraceStrokes),
+            config.assistsFor(
+                interval = 5.minutes,
+                sessionRepeats = 1,
+                fsrsStatus = FsrsCardStatus.Review,
+                fsrsDifficulty = 8.5
+            )
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.TraceStrokes),
+            config.assistsFor(
+                interval = 5.minutes,
+                sessionRepeats = 1,
+                fsrsStatus = FsrsCardStatus.Relearning
+            )
+        )
+        assertEquals(
+            emptySet(),
+            config.assistsFor(
+                interval = 5.minutes,
+                sessionRepeats = 0,
+                fsrsStatus = FsrsCardStatus.Review,
+                fsrsDifficulty = 9.0
+            )
+        )
+    }
+
+    @Test
+    fun sessionRepeatPredicateDoesNotMatchTheFirstReviewOrMissingDifficulty() {
+        val config = VocabWritingAssistConfiguration.parse(
+            """
+                session_repeats >= 1: start_dots
+                fsrs.difficulty >= 8.5: trace_strokes
+            """.trimIndent()
+        )
+
+        assertEquals(emptySet(), config.assistsFor(interval = 1.minutes))
+        assertEquals(
+            setOf(VocabWritingAssist.StartDots),
+            config.assistsFor(interval = 1.minutes, sessionRepeats = 1)
+        )
+        assertEquals(
+            setOf(VocabWritingAssist.TraceStrokes),
+            config.assistsFor(interval = 1.minutes, fsrsDifficulty = 8.5)
+        )
+    }
+
+    @Test
+    fun rejectsInvalidStatusComparisonsAndDurationUseOnOtherFields() {
+        assertFailsWith<IllegalArgumentException> {
+            VocabWritingAssistConfiguration.parse("fsrs.status > review: none")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            VocabWritingAssistConfiguration.parse("session_repeats >= 2m: none")
         }
     }
 }
