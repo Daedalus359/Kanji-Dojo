@@ -270,6 +270,18 @@ private fun Progress(
         }
 
         val lazyListState = rememberLazyListState()
+        LaunchedEffect(lazyListState) {
+            snapshotFlow { lazyListState.layoutInfo.totalItemsCount }
+                .collect { count ->
+                    val visible = reviewState.charactersData.filter(::isCharacterVisible)
+                    println(
+                        "DBG layoutItems=$count visible=${visible.size} " +
+                            "chars=${visible.map { it.character }}"
+                    )
+                }
+        }
+
+
         AutoscrollCharacterIndicatorRowLaunchedEffect(reviewState, lazyListState)
 
         LazyRow(
