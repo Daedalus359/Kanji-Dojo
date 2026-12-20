@@ -16,5 +16,6 @@
 (fsrs.status == learning AND session_repeats >= 2): trace_strokes(0.5)
 (session_repeats >= 2 AND (fsrs.status == relearning OR interval < 2m)): start_dots, trace_strokes
 (session_repeats >= 1 AND fsrs.difficulty >= 8.0): trace_strokes
-(fsrs.difficulty >= 6.5 AND interval < 2d): slider_trace(0.5)
-(fsrs.difficulty >= 8.0 AND interval < 2d): slider_trace(0.01)
+(session_repeats >= 1): start_dots, slider_trace(0.9)
+(fsrs.difficulty >= 6.5 AND interval < 10d): start_dots, slider_trace(0.5)
+(fsrs.difficulty >= 8.0 AND interval < 2d): start_dots, slider_trace(0.7)
